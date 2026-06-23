@@ -1,0 +1,17 @@
+# --- Système d'exploitation ---
+Thumbs.db
+Desktop.ini
+.DS_Store
+
+# --- Éditeurs / IDE ---
+.vscode/
+.idea/
+*.swp
+*~
+
+# --- Config locale de l'agent (préview, settings) ---
+.claude/
+
+# --- Dépendances éventuelles (si on ajoute un build plus tard) ---
+node_modules/
+dist/
