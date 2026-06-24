@@ -660,86 +660,87 @@
     return s;
   }
 
-  function tdGroup(label, cat, hint) {
-    var btns = tdData()[cat].map(function (m) {
-      var on = TD[cat] === m.id ? " active" : "";
-      var sub = m.cls ? ' <span class="muted">(' + m.cls + ")</span>" : "";
-      return '<button class="path-btn' + on + '" title="' + (m.note || "") + '" onclick="tdSet(\'' + cat + "','" + m.id + '\')">' + m.name + sub + "</button>";
-    }).join(" ");
-    return '<div class="path-group"><div class="path-group-h">' + label +
-      (hint ? ' <span class="muted" style="font-weight:400;text-transform:none;letter-spacing:0">· ' + hint + "</span>" : "") +
-      '</div><div class="path-btns">' + btns + "</div></div>";
+  // Un slot = libellé + menu déroulant (un seul contrôle visible par catégorie)
+  function tdSlot(label, cat) {
+    var opts = tdData()[cat].map(function (m) {
+      var name = m.name + (m.cls ? " — " + m.cls : "");
+      return '<option value="' + m.id + '"' + (TD[cat] === m.id ? " selected" : "") + ">" + name + "</option>";
+    }).join("");
+    return '<div class="td-slot"><label>' + label + '</label>' +
+      '<select class="sel" onchange="tdSet(\'' + cat + "',this.value)\">" + opts + "</select></div>";
   }
 
-  function tdSpecialGroup() {
+  function tdPresetSlot() {
+    var opts = '<option value="">— Personnalisé —</option>' + Object.keys(tdData().presets).map(function (k) {
+      return '<option value="' + k + '">' + tdData().presets[k].label + "</option>";
+    }).join("");
+    return '<div class="td-slot"><label>Modèle prêt</label>' +
+      '<select class="sel" onchange="tdPreset(this.value)">' + opts + "</select></div>";
+  }
+
+  function tdSpecialsHTML() {
     var slots = tdChassis().slots, used = tdSpecialCount();
-    var btns = tdData().special.map(function (m) {
-      var on = TD.special[m.id] ? " active" : "";
-      return '<button class="path-btn' + on + '" title="' + (m.note || "") + '" onclick="tdToggleSpecial(\'' + m.id + '\')">' +
-        (TD.special[m.id] ? "✓ " : "+ ") + m.name + "</button>";
-    }).join(" ");
-    return '<div class="path-group"><div class="path-group-h">Modules spéciaux ' +
-      '<span class="muted" style="font-weight:400">(' + used + " / " + slots + ")</span></div>" +
-      '<div class="path-btns">' + btns + "</div></div>";
-  }
-
-  function tdPaletteHTML() {
-    var presets = Object.keys(tdData().presets).map(function (k) {
-      return '<button class="path-btn" onclick="tdPreset(\'' + k + '\')">' + tdData().presets[k].label + "</button>";
-    }).join(" ");
-    return '<div class="panel" style="margin-bottom:16px">' +
-      '<div class="path-group-h">⭐ Modèles prêts</div><div class="path-btns" style="margin-bottom:14px">' + presets +
-      ' <button class="path-btn" onclick="tdReset()">↺ Réinitialiser</button></div>' +
-      tdGroup("Châssis", "chassis") +
-      tdGroup("Armement principal", "gun") +
-      tdGroup("Surblindage", "armorMod") +
-      tdGroup("Moteur", "engine") +
-      tdGroup("Suspension", "suspension") +
-      tdSpecialGroup() + "</div>";
+    var checks = tdData().special.map(function (m) {
+      var on = !!TD.special[m.id], dis = !on && used >= slots;
+      return '<label class="td-check' + (dis ? " disabled" : "") + '" title="' + (m.note || "") + '">' +
+        '<input type="checkbox"' + (on ? " checked" : "") + (dis ? " disabled" : "") +
+        ' onchange="tdToggleSpecial(\'' + m.id + '\')">' + m.name + "</label>";
+    }).join("");
+    return '<div class="td-specials"><div class="h">Modules spéciaux ' +
+      '<span class="cnt">' + used + " / " + slots + "</span></div>" +
+      '<div class="td-checks">' + checks + "</div></div>";
   }
 
   function tdStatsHTML() {
     var s = tdCompute(), f1 = function (x) { return Math.round(x * 10) / 10; };
-    function row(l, v, u) { return '<div class="stat-row"><span>' + l + "</span><b>" + v + (u || "") + "</b></div>"; }
-    // Repères pédagogiques
+    function line(l, v, u) { return '<div class="td-statline"><span>' + l + "</span><b>" + v + (u || "") + "</b></div>"; }
     var pierceNote = s.pierce >= 100 ? '<span class="pill" style="color:var(--green);border-color:rgba(156,184,88,.4)">perce les blindés lourds</span>'
       : s.pierce >= 60 ? '<span class="pill" style="color:var(--green);border-color:rgba(156,184,88,.4)">perce les chars moyens</span>'
       : s.pierce >= 30 ? '<span class="pill" style="color:var(--amber);border-color:rgba(224,162,63,.4)">perçage limité</span>'
       : '<span class="pill" style="color:var(--red);border-color:rgba(207,84,68,.4)">quasi nul vs blindés</span>';
-    var armorNote = s.armor >= 90 ? "encaisse l'essentiel des canons moyens"
-      : s.armor >= 45 ? "tient face aux petits canons" : "vulnérable au perçage adverse";
+    var armorNote = s.armor >= 90 ? "encaisse les canons moyens" : s.armor >= 45 ? "tient vs petits canons" : "vulnérable au perçage";
     var warns = [];
-    if (s.rel < 65) warns.push('⚠️ Fiabilité ' + Math.round(s.rel) + '% : pertes hors-combat élevées — ajoute Soutes humides / Équipage aguerri ou évite les roues chevauchantes.');
-    if (s.spd < 6) warns.push('⚠️ Vitesse ' + f1(s.spd) + ' km/h : trop lent pour exploiter une percée (vise ≥ 8 pour un char de manœuvre).');
-    if (s.pierce < 30 && TD.gun !== "mg" && TD.gun !== "howitzer") warns.push('⚠️ Perçage faible : ce char ne menacera pas les blindés ennemis.');
-    if (tdSpecialCount() > tdChassis().slots) warns.push('⚠️ Trop de modules spéciaux pour ce châssis (' + tdSpecialCount() + ' / ' + tdChassis().slots + ").");
+    if (s.rel < 65) warns.push("⚠️ Fiabilité " + Math.round(s.rel) + "% : pertes hors-combat élevées (ajoute Soutes humides / Équipage aguerri).");
+    if (s.spd < 6) warns.push("⚠️ Vitesse " + f1(s.spd) + " km/h : trop lent pour exploiter une percée (vise ≥ 8).");
+    if (s.pierce < 30 && TD.gun !== "mg" && TD.gun !== "howitzer") warns.push("⚠️ Perçage faible : ne menacera pas les blindés ennemis.");
     var warnHTML = warns.length ? '<div class="callout" style="margin-top:12px">' + warns.join("<br>") + "</div>" : "";
-    return '<div class="panel"><h3>Statistiques <span class="muted" style="font-size:11px;font-weight:400">(valeurs indicatives)</span></h3>' +
-      '<div class="tb-width">Coût production : <b>' + f1(s.cost) + '</b> CI <span class="muted" style="font-size:12px">· carburant ' + f1(s.fuel) + "</span></div>" +
-      '<div class="stat-grid">' +
-      row("Attaque douce", f1(s.sa)) + row("Attaque dure", f1(s.ha)) +
-      row("Perçage", f1(s.pierce)) + row("Percée (BT)", f1(s.bt)) +
-      row("Blindage", f1(s.armor)) + row("Dureté", Math.round(s.hard), " %") +
-      row("Défense", f1(s.def)) + row("PV (HP)", f1(s.hp)) +
-      row("Vitesse", f1(s.spd), " km/h") + row("Fiabilité", Math.round(s.rel), " %") +
-      "</div>" +
-      '<div class="comp" style="margin-top:10px">' + pierceNote + ' <span class="pill">blindage : ' + armorNote + "</span></div>" +
-      warnHTML + "</div>";
+    return '<aside class="td-stats">' +
+      '<div class="td-cost">Coût production : <b>' + f1(s.cost) + "</b> CI</div>" +
+      '<div class="td-statgroup-h">Combat</div>' +
+      line("Attaque douce", f1(s.sa)) + line("Attaque dure", f1(s.ha)) +
+      line("Perçage", f1(s.pierce)) + line("Percée (BT)", f1(s.bt)) + line("Défense", f1(s.def)) +
+      '<div class="td-statgroup-h">Protection</div>' +
+      line("Blindage", f1(s.armor)) + line("Dureté", Math.round(s.hard), " %") + line("PV (HP)", f1(s.hp)) +
+      '<div class="td-statgroup-h">Mobilité & logistique</div>' +
+      line("Vitesse", f1(s.spd), " km/h") + line("Fiabilité", Math.round(s.rel), " %") + line("Carburant", f1(s.fuel)) +
+      '<div class="td-reads">' + pierceNote + ' <span class="pill">blindage : ' + armorNote + "</span></div>" +
+      warnHTML + "</aside>";
   }
 
   function tdRender() {
     var app = el("td-app"); if (!app) return;
     tdInit();
-    app.innerHTML = tdPaletteHTML() + '<div class="tb-grid">' + tdStatsHTML() +
-      '<div class="panel"><h3>Mémo modules</h3>' +
-      '<p class="muted" style="font-size:12.5px;margin:0 0 8px">Survole un module pour son effet. Logique générale :</p>' +
+    app.innerHTML =
+      '<div class="td-layout">' +
+      '<div class="td-config">' +
+      tdPresetSlot() +
+      tdSlot("Châssis", "chassis") +
+      tdSlot("Armement", "gun") +
+      tdSlot("Surblindage", "armorMod") +
+      tdSlot("Moteur", "engine") +
+      tdSlot("Suspension", "suspension") +
+      tdSpecialsHTML() +
+      '<details class="td-memo"><summary>Aide — logique des modules</summary><div class="body">' +
       ul([
-        "<b>Canon</b> : haute vélocité (HV) = perçage/attaque dure ; obusier = attaque douce (anti-infanterie).",
+        "<b>Canon</b> : haute vélocité (HV) = perçage / attaque dure ; obusier = attaque douce (anti-infanterie).",
         "<b>Blindage incliné</b> : meilleur ratio armure/coût — privilégié sur les chars de combat.",
         "<b>Moteur</b> : monte-le pour garder ≥ 8 km/h malgré l'armure.",
         "<b>Fiabilité</b> : sous ~65 % tu perds des chars sans combattre.",
-        "Vise l'<b>équilibre</b> percée + armure + vitesse selon le rôle (percée, bouchon, chasseur de chars)."
-      ]) + "</div></div>";
+        "Vise l'<b>équilibre</b> percée + armure + vitesse selon le rôle."
+      ]) + "</div></details>" +
+      "</div>" +
+      tdStatsHTML() +
+      "</div>";
   }
 
   window.tdSet = function (cat, id) {
