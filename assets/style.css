@@ -665,6 +665,50 @@ body::before {
 }
 
 /* ============================================================
+   BIBLIOTHÈQUE DE TEMPLATES
+   ============================================================ */
+.tpl-filter {
+  position: sticky; top: 70px; z-index: var(--z-sticky);
+  display: flex; flex-wrap: wrap; gap: 8px; align-items: center;
+  padding: 12px 14px; margin: 0 0 20px;
+  background: linear-gradient(180deg, rgba(26,31,41,.96), rgba(20,24,33,.96));
+  backdrop-filter: blur(6px);
+  border: 1px solid var(--border); border-radius: var(--radius); box-shadow: var(--inner);
+}
+.tpl-filter .lbl {
+  font-family: var(--font-display); font-size: 11px; letter-spacing: 1.2px; text-transform: uppercase;
+  color: var(--text-3); margin-right: 4px;
+}
+.tpl-count { margin-left: auto; font-family: var(--font-mono); font-size: 12px; color: var(--text-3); }
+
+.tpl-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(340px, 1fr)); gap: 16px; }
+
+.tpl-card { padding: 16px 18px; display: flex; flex-direction: column; gap: 11px; }
+.tpl-card .th { display: flex; align-items: center; gap: 9px; flex-wrap: wrap; }
+.tpl-card .th h3 { margin: 0; font-size: 1.05rem; text-transform: uppercase; letter-spacing: .4px; flex: 1; min-width: 140px; }
+.tpl-card .era { font-family: var(--font-stamp); font-size: 10.5px; text-transform: uppercase; color: var(--text-3); }
+.tpl-card .comp { display: flex; flex-wrap: wrap; gap: 6px; align-items: center; }
+.tpl-card .use { font-size: 13.5px; color: var(--text); margin: 0; }
+.tpl-card .tags { display: flex; flex-wrap: wrap; gap: 6px; }
+.tpl-card .tag {
+  font-family: var(--font-mono); font-size: 11px; padding: 2px 8px; border-radius: 3px;
+  background: rgba(184,146,74,.1); border: 1px solid rgba(184,146,74,.3); color: var(--gold);
+}
+.tpl-pc { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
+@media (max-width: 520px) { .tpl-pc { grid-template-columns: 1fr; } }
+.tpl-pc .mini { padding: 10px 12px; border-radius: var(--radius); font-size: 12.5px; }
+.tpl-pc .mini.good { border: 1px solid rgba(156,184,88,.35); background: rgba(156,184,88,.06); }
+.tpl-pc .mini.bad { border: 1px solid rgba(207,84,68,.35); background: rgba(207,84,68,.06); }
+.tpl-pc .mini h4 { margin: 0 0 5px; font-size: 11px; letter-spacing: .6px; text-transform: uppercase; }
+.tpl-pc .mini.good h4 { color: var(--green); }
+.tpl-pc .mini.bad h4 { color: var(--red); }
+.tpl-pc .mini ul { margin: 0; padding-left: 16px; color: var(--text-2); }
+.tpl-pc .mini li { padding: 2px 0; }
+.tpl-card .who { font-size: 12.5px; color: var(--text-2); }
+.tpl-card .who b { color: var(--text); font-weight: 600; }
+.tpl-card .note { font-size: 12.5px; color: var(--text-3); border-top: 1px solid var(--border); padding-top: 9px; }
+
+/* ============================================================
    ACCESSIBILITÉ
    ============================================================ */
 a:focus-visible, button:focus-visible, input:focus-visible {

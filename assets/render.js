@@ -34,6 +34,7 @@
     var items = [
       { href: "index.html", label: "Accueil", key: "home" },
       { href: "general/templates.html", label: "Templates", key: "templates" },
+      { href: "general/bibliotheque.html", label: "📚 Bibliothèque", key: "biblio" },
       { href: "general/construction.html", label: "Construction", key: "construction" },
       { href: "general/recherche.html", label: "Recherche", key: "recherche" },
       { href: "general/doctrines.html", label: "Doctrines", key: "doctrines" },
@@ -313,6 +314,70 @@
 
     setupScrollSpy();
   }
+
+  /* ====================================================
+     BIBLIOTHÈQUE DE TEMPLATES
+     ==================================================== */
+  function tplCard(t) {
+    var line = (t.line || []).map(function (x) { return '<span class="chip line">' + x + "</span>"; }).join("");
+    var sup = (t.support || []).map(function (x) { return '<span class="chip sup">' + x + "</span>"; }).join("");
+    var tags = (t.tags || []).map(function (x) { return '<span class="tag">' + x + "</span>"; }).join("");
+    var pros = (t.pros || []).map(function (x) { return "<li>" + x + "</li>"; }).join("");
+    var cons = (t.cons || []).map(function (x) { return "<li>" + x + "</li>"; }).join("");
+    return (
+      '<article class="tmpl tpl-card" data-role="' + t.role + '">' +
+      '<div class="th"><h3>' + t.name + '</h3>' +
+      '<span class="pill w">' + t.width + ' width</span>' +
+      '<span class="badge">' + t.roleLabel + '</span>' +
+      '<span class="era">' + t.era + "</span></div>" +
+      '<div class="comp">' + line + (sup ? ' <span class="muted" style="font-size:12px">+ soutien :</span> ' + sup : "") + "</div>" +
+      '<p class="use">' + t.use + "</p>" +
+      (tags ? '<div class="tags">' + tags + "</div>" : "") +
+      '<div class="tpl-pc">' +
+      '<div class="mini good"><h4>✚ Atouts</h4><ul>' + pros + "</ul></div>" +
+      '<div class="mini bad"><h4>✕ Limites</h4><ul>' + cons + "</ul></div></div>" +
+      '<div class="who"><b>Pour qui :</b> ' + t.nations + "</div>" +
+      (t.note ? '<div class="note">' + t.note + "</div>" : "") +
+      "</article>"
+    );
+  }
+
+  function renderTemplateLibrary() {
+    var roles = D.templateRoles || [];
+    var filters = roles.map(function (r, i) {
+      return '<button class="path-btn' + (i === 0 ? " active" : "") + '" data-filter="' + r.id + '" onclick="tplFilter(\'' + r.id + '\')">' + r.label + "</button>";
+    }).join("");
+    var cards = (D.templateLibrary || []).map(tplCard).join("");
+
+    document.body.innerHTML =
+      topbar("biblio") +
+      '<main class="wrap" id="main">' +
+      '<div class="page-header"><span class="accent-line" style="background:var(--gold)"></span>' +
+      '<div class="ph-top"><span class="flag" style="display:grid;place-items:center;background:var(--rivet);font-size:24px">📚</span>' +
+      "<div><h1>Bibliothèque de templates</h1><div class=\"sub\">Catalogue de compositions méta prêtes à copier en jeu, par rôle. Compléte le " +
+      '<a href="' + link("general/templates.html") + '">guide des templates</a> (la théorie du combat width).</div></div></div></div>' +
+      '<a class="back" href="' + link("index.html") + '">← Accueil</a>' +
+      '<div class="tpl-filter" style="margin-top:18px"><span class="lbl">Filtrer</span>' + filters +
+      '<span class="tpl-count" id="tpl-count"></span></div>' +
+      '<div class="tpl-grid" id="tpl-grid">' + cards + "</div>" +
+      '<p class="muted" style="margin-top:18px;font-size:12.5px">Compositions indicatives à jour pour le combat width 1.19. Adapte le ratio selon ton industrie et l\'ennemi.</p>' +
+      "</main>" + footer();
+
+    tplFilter("all");
+  }
+
+  window.tplFilter = function (role) {
+    var cards = document.querySelectorAll(".tpl-card");
+    var shown = 0;
+    Array.prototype.forEach.call(cards, function (c) {
+      var show = role === "all" || c.getAttribute("data-role") === role;
+      c.style.display = show ? "" : "none";
+      if (show) shown++;
+    });
+    var btns = document.querySelectorAll(".tpl-filter .path-btn");
+    Array.prototype.forEach.call(btns, function (b) { b.classList.toggle("active", b.getAttribute("data-filter") === role); });
+    var cnt = el("tpl-count"); if (cnt) cnt.textContent = shown + (shown > 1 ? " templates" : " template");
+  };
 
   /* ---------- Scroll spy pour le sommaire ---------- */
   function setupScrollSpy() {
@@ -681,6 +746,11 @@
 
     add("Outils interactifs", "Outils", link("outils/index.html"), "builder template division combat width largeur construction usines calculateur");
 
+    add("Bibliothèque de templates", "Templates", link("general/bibliotheque.html"), "catalogue templates divisions composition meta copier coller infanterie char blindes montagnards marines");
+    (D.templateLibrary || []).forEach(function (t) {
+      add(t.name, "Template", link("general/bibliotheque.html"), t.roleLabel + " " + t.width + " " + (t.use || "") + " " + (t.line || []).join(" ") + " " + (t.tags || []).join(" ") + " " + (t.nations || ""));
+    });
+
     Object.keys(D.vanillaPaths || {}).forEach(function (k) {
       var c = D.countries[k];
       (D.vanillaPaths[k].alt || []).forEach(function (p) { add(c.name + " — " + p.name, "Voie · Vanilla", link("pays/" + c.file), p.ideologyLabel + " " + (p.sub || "") + " " + p.summary + " " + p.overview); });
@@ -713,4 +783,5 @@
   window.renderCountry = renderCountry;
   window.renderGeneral = renderGeneral;
   window.renderTools = renderTools;
+  window.renderTemplateLibrary = renderTemplateLibrary;
 })();
