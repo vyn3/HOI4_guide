@@ -12,6 +12,23 @@
   function link(path) { return BASE + path; }
   function el(id) { return document.getElementById(id); }
 
+  /* ---------- Injection des polices (une seule fois, repli système) ---------- */
+  (function injectFonts() {
+    if (document.getElementById("hoi4-fonts")) return;
+    var head = document.head || document.getElementsByTagName("head")[0];
+    if (!head) return;
+    var pre1 = document.createElement("link"); pre1.rel = "preconnect"; pre1.href = "https://fonts.googleapis.com";
+    var pre2 = document.createElement("link"); pre2.rel = "preconnect"; pre2.href = "https://fonts.gstatic.com"; pre2.crossOrigin = "anonymous";
+    var css = document.createElement("link"); css.id = "hoi4-fonts"; css.rel = "stylesheet";
+    css.href = "https://fonts.googleapis.com/css2?" +
+      "family=Oswald:wght@400;500;600;700&" +
+      "family=Zilla+Slab:wght@500;700;800;900&" +
+      "family=Special+Elite&" +
+      "family=Inter:wght@400;500;600;700&" +
+      "family=JetBrains+Mono:wght@400;500;600&display=swap";
+    head.appendChild(pre1); head.appendChild(pre2); head.appendChild(css);
+  })();
+
   /* ---------- Composants partagés ---------- */
   function topbar(active) {
     var items = [
@@ -29,23 +46,26 @@
       return '<a class="' + (active === i.key ? "active" : "") + '" href="' + link(i.href) + '">' + i.label + "</a>";
     }).join("");
     return (
-      '<div class="topbar"><div class="wrap">' +
-      '<a class="brand" href="' + link("index.html") + '" style="text-decoration:none">' +
-      '<span class="logo">H4</span><span><b>HOI4</b> <span>Guide Stratégique</span></span></a>' +
-      '<div class="search"><input id="site-search" type="text" placeholder="🔍 Rechercher (pays, voie, guide…)" autocomplete="off" ' +
+      '<a class="skip-link" href="#main">Aller au contenu</a>' +
+      '<header class="topbar"><div class="wrap">' +
+      '<a class="brand" href="' + link("index.html") + '">' +
+      '<span class="logo">H4</span>' +
+      '<span class="wm"><b>Hearts of Iron IV</b><span>Guide Stratégique</span></span></a>' +
+      '<div class="search"><input id="site-search" type="text" placeholder="Rechercher (pays, voie, guide…)" autocomplete="off" ' +
+      'aria-label="Recherche globale" ' +
       'oninput="hoi4Search(this.value)" onfocus="hoi4Search(this.value)" ' +
       'onblur="setTimeout(function(){var b=document.getElementById(\'search-results\');if(b)b.style.display=\'none\';},200)">' +
-      '<div id="search-results" class="search-results"></div></div>' +
-      '<nav class="topnav">' + nav + "</nav>" +
-      "</div></div>"
+      '<div id="search-results" class="search-results" role="listbox"></div></div>' +
+      '<nav class="topnav" aria-label="Navigation principale">' + nav + "</nav>" +
+      "</div></header>"
     );
   }
 
   function footer() {
     return (
       "<footer><div class=\"wrap\">" +
-      "<div>Guide stratégique non officiel · Hearts of Iron IV · " + D.meta.patch + " · " + D.meta.dlc + "</div>" +
-      "<div>Mis à jour : " + D.meta.updated + "</div>" +
+      "<div>Guide stratégique non officiel · Hearts of Iron IV · <span class=\"mono\">" + D.meta.patch + " · " + D.meta.dlc + "</span></div>" +
+      "<div class=\"mono\">Mis à jour : " + D.meta.updated + "</div>" +
       "</div></footer>"
     );
   }
@@ -65,17 +85,17 @@
      ACCUEIL
      ==================================================== */
   function countryCards(order, collection, folder) {
-    return order.map(function (key) {
+    return order.map(function (key, i) {
       var c = collection[key];
       return (
-        '<a class="card country-card" href="' + link(folder + c.file) + '">' +
+        '<a class="card country-card reveal" style="animation-delay:' + (i * 55) + 'ms" href="' + link(folder + c.file) + '">' +
         '<span class="accent-line" style="background:' + c.accent + '"></span>' +
         '<div class="row1"><span class="flag flag-' + c.flag + '"></span>' +
         "<div><h3>" + c.name + "</h3>" +
         '<div class="ideo">' + c.ideologyLabel + " · " + c.leader + "</div></div></div>" +
         '<div class="tagline">' + c.tagline + "</div>" +
         '<div class="meta"><span class="difficulty"><span class="label">Difficulté</span>' + pipDots(c.difficulty) + "</span>" +
-        '<span class="muted" style="font-size:12.5px">Voir le guide →</span></div>' +
+        '<span class="go">Voir le guide →</span></div>' +
         "</a>"
       );
     }).join("");
@@ -123,7 +143,7 @@
       '<button class="mode-btn" data-mode="r56" onclick="switchMode(\'r56\')">🛠️ Road to 56</button>' +
       "</div>" +
       "</div></header>" +
-      '<main class="wrap">' +
+      '<main class="wrap" id="main">' +
       '<a class="card tools-promo" href="' + link("outils/index.html") + '">' +
       '<span class="ic">🧮</span>' +
       "<div><h3>Outils interactifs</h3><p>Builder de template (stats en direct), calculateur de combat width, planificateur de construction.</p></div>" +
@@ -220,7 +240,7 @@
 
     // 9. Stratégie de guerre
     var war = c.war.map(function (w) {
-      return '<div class="step"><div class="num" style="background:linear-gradient(135deg,#d96459,#8a352f);color:#fff">⚔</div>' +
+      return '<div class="step"><div class="num war"></div>' +
         '<div class="body"><div class="t"><span class="pill">' + w.phase + "</span> " + w.title + "</div>" +
         '<div class="d">' + w.text + "</div></div></div>";
     }).join("");
@@ -239,7 +259,7 @@
 
     document.body.innerHTML =
       topbar() +
-      '<main class="wrap">' +
+      '<main class="wrap" id="main">' +
       '<div class="page-header"><span class="accent-line" style="background:' + c.accent + '"></span>' +
       '<div class="ph-top"><span class="flag flag-' + c.flag + ' lg"></span>' +
       "<div><h1>" + c.name + '</h1><div class="sub">' + c.tagline + "</div></div></div>" +
@@ -280,9 +300,9 @@
 
     document.body.innerHTML =
       topbar(key) +
-      '<main class="wrap">' +
+      '<main class="wrap" id="main">' +
       '<div class="page-header"><span class="accent-line" style="background:var(--gold)"></span>' +
-      '<div class="ph-top"><span class="flag" style="display:grid;place-items:center;background:var(--bg-3);font-size:24px">' + g.icon + "</span>" +
+      '<div class="ph-top"><span class="flag" style="display:grid;place-items:center;background:var(--rivet);font-size:24px">' + g.icon + "</span>" +
       "<div><h1>" + g.title + '</h1><div class="sub">' + g.intro + "</div></div></div></div>" +
       '<a class="back" href="' + link("index.html") + '">← Accueil</a>' +
       '<div class="layout" style="margin-top:18px">' +
@@ -323,7 +343,7 @@
 
   function warSteps(arr) {
     return (arr || []).map(function (w) {
-      return '<div class="step"><div class="num" style="background:linear-gradient(135deg,#d96459,#8a352f);color:#fff">⚔</div>' +
+      return '<div class="step"><div class="num war"></div>' +
         '<div class="body"><div class="t"><span class="pill">' + w.phase + "</span> " + w.title + "</div>" +
         '<div class="d">' + w.text + "</div></div></div>";
     }).join("");
@@ -418,7 +438,7 @@
 
     document.body.innerHTML =
       topbar() +
-      '<main class="wrap">' +
+      '<main class="wrap" id="main">' +
       '<div class="page-header"><span class="accent-line" style="background:' + c.accent + '"></span>' +
       '<div class="ph-top"><span class="flag flag-' + c.flag + ' lg"></span>' +
       "<div><h1>" + c.name + '</h1><div class="sub">' + c.tagline + "</div></div></div>" +
@@ -607,9 +627,9 @@
   function renderTools() {
     document.body.innerHTML =
       topbar("outils") +
-      '<main class="wrap">' +
+      '<main class="wrap" id="main">' +
       '<div class="page-header"><span class="accent-line" style="background:var(--gold)"></span>' +
-      '<div class="ph-top"><span class="flag" style="display:grid;place-items:center;background:var(--bg-3);font-size:24px">🧮</span>' +
+      '<div class="ph-top"><span class="flag" style="display:grid;place-items:center;background:var(--rivet);font-size:24px">🧮</span>' +
       "<div><h1>Outils interactifs</h1><div class=\"sub\">Builder de template, combat width, planificateur de construction. Valeurs indicatives pour comparer et apprendre.</div></div></div></div>" +
       '<a class="back" href="' + link("index.html") + '">← Accueil</a>' +
 

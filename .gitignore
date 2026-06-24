@@ -12,6 +12,12 @@ Desktop.ini
 # --- Config locale de l'agent (préview, settings) ---
 .claude/
 
+# --- Tooling agent / skill de design (hors prod, ne pas committer) ---
+.agents/
+.impeccable/
+.github/skills/
+.github/hooks/
+
 # --- Dépendances éventuelles (si on ajoute un build plus tard) ---
 node_modules/
 dist/
