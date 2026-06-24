@@ -2466,5 +2466,189 @@ window.HOI4 = {
       { name: "Ville",      base: 96, ideal: "Inf. large", note: "Frontage élevé ; l'infanterie défensive y est reine." },
       { name: "Fleuve (traversée)", base: 0, ideal: "—", note: "Gros malus d'attaque : prends du Génie." }
     ]
-  }
+  },
+
+  /* ===================================================================
+     BIBLIOTHÈQUE DE TEMPLATES — catalogue parcourable de compositions
+     méta (copier-coller en jeu). roles servent au filtre.
+     =================================================================== */
+  templateRoles: [
+    { id: "all",   label: "Tous" },
+    { id: "inf",   label: "Infanterie" },
+    { id: "spec",  label: "Spécialistes" },
+    { id: "mobile",label: "Mobile" },
+    { id: "tank",  label: "Blindés" },
+    { id: "elite", label: "Élite" }
+  ],
+
+  templateLibrary: [
+    {
+      id: "inf-def-20", name: "Infanterie défensive 20w", role: "inf", roleLabel: "Infanterie",
+      era: "Tout", width: "20",
+      line: ["9× Infanterie", "1× Artillerie"],
+      support: ["Génie", "Artillerie de soutien", "Antichar", "Reconnaissance"],
+      use: "Tenir un front et saigner l'attaquant. Le mur à spammer par dizaines.",
+      tags: ["Défense ★★★", "Coût faible", "Org élevée"],
+      pros: ["Très bon marché à produire et à entretenir.", "Le bataillon d'antichar la rend dangereuse contre les blindés."],
+      cons: ["Faible capacité offensive.", "Lente : ne convient pas à la percée."],
+      nations: "Universel — surtout URSS, Chine, défenseurs.",
+      note: "Largeur 20 idéale sur la plupart des terrains. Passe à 9-1 si tu manques d'usines d'artillerie."
+    },
+    {
+      id: "inf-atk-20", name: "Infanterie offensive 20w", role: "inf", roleLabel: "Infanterie",
+      era: "Tout", width: "20",
+      line: ["7× Infanterie", "2× Artillerie"],
+      support: ["Génie", "Artillerie de soutien", "DCA", "Reconnaissance"],
+      use: "Avancer face à l'IA quand tu n'as pas (encore) de blindés. Polyvalente.",
+      tags: ["Attaque douce ↑", "Polyvalente", "Coût moyen"],
+      pros: ["Bonne attaque douce grâce à l'artillerie.", "Reste correcte en défense."],
+      cons: ["Plus chère que la 9-1.", "Consommation de ravitaillement plus élevée."],
+      nations: "Allemagne, USA, Royaume-Uni en début de guerre.",
+      note: "Le compromis attaque/défense le plus utilisé. Ajoute la DCA contre l'aviation ennemie."
+    },
+    {
+      id: "inf-pure-18", name: "Infanterie pure économique 18w", role: "inf", roleLabel: "Infanterie",
+      era: "Début", width: "18",
+      line: ["9× Infanterie"],
+      support: ["Génie", "Reconnaissance"],
+      use: "Couvrir un maximum de front avec un minimum d'usines, très tôt.",
+      tags: ["Le moins cher", "Manpower friendly"],
+      pros: ["Aucune artillerie : production minimale.", "Idéale pour les mineures pauvres."],
+      cons: ["Faible puissance brute.", "À renforcer dès que possible."],
+      nations: "Mineures, démarrages pauvres, fronts secondaires.",
+      note: "Sert de remplissage. Convertis-la vers la 7-2 quand ton industrie suit."
+    },
+    {
+      id: "garrison", name: "Garnison d'occupation", role: "inf", roleLabel: "Infanterie",
+      era: "Tout", width: "10",
+      line: ["5× Cavalerie"],
+      support: ["Police militaire"],
+      use: "Réprimer la résistance dans les territoires occupés (pas pour le front).",
+      tags: ["Suppression ↑", "Très bon marché"],
+      pros: ["Couvre beaucoup de provinces pour peu de manpower.", "La cavalerie occupe plus de cases."],
+      cons: ["Inutile au combat de ligne.", "À garder loin du front."],
+      nations: "Tout occupant (Allemagne, Japon).",
+      note: "Utilise de l'équipement obsolète pour l'équiper à moindre coût."
+    },
+    {
+      id: "mtn-25", name: "Montagnards 25w", role: "spec", roleLabel: "Spécialiste",
+      era: "Tout", width: "25",
+      line: ["11× Montagnards", "1× Artillerie"],
+      support: ["Génie", "Artillerie de soutien", "Reconnaissance"],
+      use: "Dominer montagnes, collines et marais — terrains à faible largeur.",
+      tags: ["Terrain difficile ★★★", "Largeur 25"],
+      pros: ["Énormes bonus en montagne/collines.", "Excellents en défense alpine."],
+      cons: ["Coûteux en XP d'armée.", "Moins efficaces en plaine."],
+      nations: "Italie, Suisse, Roumanie, Yougoslavie, alpins.",
+      note: "Largeur 25 parfaite pour le frontage étroit des montagnes."
+    },
+    {
+      id: "marines-20", name: "Marines (débarquement) 20w", role: "spec", roleLabel: "Spécialiste",
+      era: "Milieu", width: "20",
+      line: ["7× Marines", "2× Artillerie"],
+      support: ["Génie", "Artillerie de soutien", "Reconnaissance"],
+      use: "Spearhead d'invasion navale : prendre et tenir une tête de pont.",
+      tags: ["Débarquement ★★★", "Traversée de fleuve"],
+      pros: ["Bonus d'attaque amphibie et de franchissement.", "Tiennent le port le temps des renforts."],
+      cons: ["Ne pas en faire ton armée principale (coût).", "Limités sans supériorité navale/aérienne."],
+      nations: "USA, Japon, Royaume-Uni.",
+      note: "Le Génie renforce encore le débarquement et la traversée de rivière."
+    },
+    {
+      id: "para", name: "Parachutistes 10-20w", role: "spec", roleLabel: "Spécialiste",
+      era: "Milieu", width: "10-20",
+      line: ["10× Parachutistes"],
+      support: ["Génie", "Artillerie de soutien", "Reconnaissance"],
+      use: "Sauter sur les ports/aérodromes/usines derrière les lignes.",
+      tags: ["Aéroporté", "Coup de main"],
+      pros: ["Capture des points stratégiques sans front.", "Crée la panique sur les arrières."],
+      cons: ["Très fragiles, faible org.", "Demandent avions de transport + supériorité aérienne."],
+      nations: "Allemagne, USA, URSS.",
+      note: "Outil de niche : à coupler avec une percée pour faire la jonction vite."
+    },
+    {
+      id: "mot-mech", name: "Motorisé / Mécanisé 35w", role: "mobile", roleLabel: "Mobile",
+      era: "Milieu", width: "35",
+      line: ["6× Motorisé", "4× Char moyen"],
+      support: ["Reconnaissance", "Logistique", "Génie"],
+      use: "Refermer les poches et exploiter les percées (plus rapide que les Panzers).",
+      tags: ["Vitesse ★★★", "Exploitation"],
+      pros: ["Rapide : ferme les chaudrons (Kessel).", "Bon ratio mobilité/puissance."],
+      cons: ["Org/blindage moindres qu'un vrai Panzer.", "Gourmande en ravitaillement."],
+      nations: "Allemagne, URSS, USA.",
+      note: "Calque la vitesse des chars sur le motorisé (8 km/h) pour rester groupé."
+    },
+    {
+      id: "cav-recon", name: "Cavalerie de reconnaissance", role: "mobile", roleLabel: "Mobile",
+      era: "Début", width: "20",
+      line: ["10× Cavalerie"],
+      support: ["Reconnaissance", "Génie"],
+      use: "Couvrir un large front mobile tôt, ou exploiter les trous avant les blindés.",
+      tags: ["Rapide", "Bon marché"],
+      pros: ["Plus rapide que l'infanterie sans coût motorisé.", "Bonne couverture de terrain."],
+      cons: ["Faible en combat frontal.", "Vulnérable aux blindés."],
+      nations: "Mineures, URSS début, Chine.",
+      note: "Sert surtout en garnison ou en exploitation légère."
+    },
+    {
+      id: "mtank-break", name: "Char moyen — percée 36-40w", role: "tank", roleLabel: "Blindés",
+      era: "Milieu", width: "36-40",
+      line: ["13× Char moyen", "6× Mécanisé"],
+      support: ["Génie d'assaut", "Char lance-flammes", "DCA", "Logistique", "Recon blindée"],
+      use: "L'outil d'encerclement principal : percer puis refermer la poche.",
+      tags: ["Percée ★★★", "Encerclement"],
+      pros: ["Énorme percée et attaque.", "Blindage qui résiste à l'IA."],
+      cons: ["Coûteuse (usines + chrome).", "Gourmande en ravitaillement."],
+      nations: "Allemagne, URSS (T-34), USA.",
+      note: "Garde l'org > 30 (d'où le mécanisé). Ajoute 1 chasseur de chars si l'ennemi a beaucoup de blindés."
+    },
+    {
+      id: "ltank-early", name: "Char léger — encerclement précoce", role: "tank", roleLabel: "Blindés",
+      era: "Début", width: "20-30",
+      line: ["8× Char léger", "4× Motorisé"],
+      support: ["Reconnaissance", "Logistique", "Génie"],
+      use: "Percer une IA mal préparée dès 1936-38 à bas coût.",
+      tags: ["Précoce", "Bon marché"],
+      pros: ["Disponible très tôt.", "Suffit largement contre l'IA early."],
+      cons: ["Obsolète en milieu de partie.", "Faible face à de l'antichar."],
+      nations: "Allemagne, Italie, Japon, mineures agressives.",
+      note: "Transition à abandonner pour des chars moyens dès que possible."
+    },
+    {
+      id: "htank-wall", name: "Char lourd — bouchon défensif 30w", role: "tank", roleLabel: "Blindés",
+      era: "Milieu", width: "30",
+      line: ["6× Char lourd", "4× Mécanisé", "2× Char lourd artillerie"],
+      support: ["Génie", "DCA", "Logistique"],
+      use: "Bloquer net un axe : armure trop haute pour que l'IA perce.",
+      tags: ["Armure ★★★", "Imprenable vs IA"],
+      pros: ["L'IA ne perce pas l'armure → pertes nulles.", "Excellent sur points faibles."],
+      cons: ["Lente et chère.", "Peu d'exploitation offensive."],
+      nations: "URSS (KV), Allemagne (Tiger), défenseurs.",
+      note: "Place-les sur les goulets : elles tiennent à un contre plusieurs."
+    },
+    {
+      id: "td-mix", name: "Chasseur de chars (anti-blindé)", role: "tank", roleLabel: "Blindés",
+      era: "Milieu", width: "30-40",
+      line: ["10× Char moyen", "4× Chasseur de chars moyen", "4× Mécanisé"],
+      support: ["Génie d'assaut", "DCA", "Logistique", "Recon blindée"],
+      use: "Contrer une armée blindée ennemie (multijoueur ou IA blindée).",
+      tags: ["Perçage ★★★", "Anti-tank"],
+      pros: ["Perçage très élevé : détruit les blindés adverses.", "Conserve une bonne attaque."],
+      cons: ["Spécialisée : moins efficace vs infanterie.", "Coûteuse."],
+      nations: "Allemagne, URSS, joueurs PvP.",
+      note: "Le ratio chasseurs/chars dépend du blindage ennemi attendu."
+    },
+    {
+      id: "space-marines", name: "« Space marines » 40w (élite)", role: "elite", roleLabel: "Élite",
+      era: "Fin", width: "40",
+      line: ["12× Char moyen", "6× Mécanisé", "2× Char moyen artillerie auto."],
+      support: ["Génie d'assaut", "Char lance-flammes", "DCA", "Maintenance", "Recon blindée"],
+      use: "Division de choc surpuissante quand l'industrie suit : perce tout.",
+      tags: ["Surpuissant", "Coût ★★★"],
+      pros: ["Domine en attaque comme en défense.", "Org/blindage/percée au sommet."],
+      cons: ["Très chère : peu d'exemplaires.", "Logistique exigeante."],
+      nations: "Allemagne/URSS/USA en fin de partie, joueurs avancés.",
+      note: "À réserver à quelques divisions sous tes meilleurs généraux."
+    }
+  ]
 };

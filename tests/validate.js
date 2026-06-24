@@ -78,11 +78,28 @@ assert(D.toolData && Array.isArray(D.toolData.support) && D.toolData.support.len
 assert(D.toolData && Array.isArray(D.toolData.terrain) && D.toolData.terrain.length > 0, 'toolData.terrain manquant/vide');
 ((D.toolData || {}).line || []).forEach((b, i) => assert(b.id && b.name && typeof b.w === 'number', `toolData.line[${i}] invalide`));
 
+// Bibliothèque de templates
+assert(Array.isArray(D.templateRoles) && D.templateRoles.length > 0, 'templateRoles manquant/vide');
+assert(Array.isArray(D.templateLibrary) && D.templateLibrary.length > 0, 'templateLibrary manquant/vide');
+const roleIds = {};
+(D.templateRoles || []).forEach((r) => { assert(r.id && r.label, 'templateRoles : id/label manquant'); roleIds[r.id] = 1; });
+const tplIds = {};
+(D.templateLibrary || []).forEach((t, i) => {
+  ['id', 'name', 'role', 'roleLabel', 'era', 'width', 'use', 'nations'].forEach((f) =>
+    assert(t[f], `templateLibrary[${i}] (${t.id || '?'}) : champ "${f}" manquant`));
+  ['line', 'support', 'tags', 'pros', 'cons'].forEach((a) =>
+    assert(Array.isArray(t[a]) && t[a].length > 0, `templateLibrary[${i}] (${t.id || '?'}) : "${a}" doit être un tableau non vide`));
+  assert(roleIds[t.role], `templateLibrary[${i}] (${t.id}) : role inconnu "${t.role}" (absent de templateRoles)`);
+  assert(!tplIds[t.id], `templateLibrary : id dupliqué "${t.id}"`);
+  tplIds[t.id] = 1;
+});
+
 const exists = (rel) => fs.existsSync(path.join(ROOT, rel));
 (D.order || []).forEach((k) => assert(exists('pays/' + D.countries[k].file), `Fichier manquant : pays/${D.countries[k].file}`));
 (D.orderR56 || []).forEach((k) => assert(exists('pays-r56/' + D.countriesR56[k].file), `Fichier manquant : pays-r56/${D.countriesR56[k].file}`));
 Object.keys(D.general || {}).forEach((k) => assert(exists('general/' + D.general[k].file), `Fichier manquant : general/${D.general[k].file}`));
 assert(exists('outils/index.html'), 'Fichier manquant : outils/index.html');
+assert(exists('general/bibliotheque.html'), 'Fichier manquant : general/bibliotheque.html');
 assert(exists('index.html'), 'Fichier manquant : index.html');
 
 finish();
