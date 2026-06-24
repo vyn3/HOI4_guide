@@ -1,0 +1,10 @@
+{
+  "name": "hoi4-guide",
+  "version": "0.1.0",
+  "description": "Guide stratégique Hearts of Iron IV — site statique (Vanilla + Road to 56).",
+  "private": true,
+  "scripts": {
+    "test": "node tests/validate.js",
+    "serve": "python3 -m http.server 8123"
+  }
+}
