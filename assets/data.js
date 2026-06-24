@@ -2465,6 +2465,77 @@ window.HOI4 = {
       { name: "Désert",     base: 75, ideal: "20 / 40", note: "Ouvert comme les plaines ; attention au ravitaillement." },
       { name: "Ville",      base: 96, ideal: "Inf. large", note: "Frontage élevé ; l'infanterie défensive y est reine." },
       { name: "Fleuve (traversée)", base: 0, ideal: "—", note: "Gros malus d'attaque : prends du Génie." }
-    ]
+    ],
+
+    /* ---------------------------------------------------------------
+       DESIGNER DE CHAR — valeurs indicatives (échelle 1.19) pour
+       comparer et apprendre la logique des modules, pas des stats
+       exactes du jeu. base/contrib de chaque module se cumulent.
+       --------------------------------------------------------------- */
+    tank: {
+      // Châssis : socle de stats + nombre de slots de modules spéciaux
+      chassis: [
+        { id: "light36",    name: "Châssis léger (1936)",   cls: "Léger",       hp: 8,  def: 8,  armor: 10,  hard: 75, spd: 10, cost: 5,  slots: 1 },
+        { id: "light40",    name: "Châssis léger (1940)",   cls: "Léger",       hp: 9,  def: 9,  armor: 14,  hard: 78, spd: 11, cost: 6,  slots: 2 },
+        { id: "med39",      name: "Châssis moyen (1939)",   cls: "Moyen",       hp: 12, def: 12, armor: 30,  hard: 85, spd: 8,  cost: 9,  slots: 2 },
+        { id: "med43",      name: "Châssis moyen (1943)",   cls: "Moyen",       hp: 14, def: 14, armor: 40,  hard: 88, spd: 8,  cost: 11, slots: 3 },
+        { id: "heavy36",    name: "Châssis lourd (1936)",   cls: "Lourd",       hp: 16, def: 16, armor: 70,  hard: 90, spd: 5,  cost: 16, slots: 2 },
+        { id: "heavy40",    name: "Châssis lourd (1940)",   cls: "Lourd",       hp: 18, def: 18, armor: 90,  hard: 92, spd: 6,  cost: 20, slots: 3 },
+        { id: "superheavy", name: "Châssis super-lourd",    cls: "Super-lourd", hp: 26, def: 24, armor: 150, hard: 94, spd: 3,  cost: 40, slots: 3 },
+        { id: "modern",     name: "Char moderne (1945)",    cls: "Moderne",     hp: 20, def: 22, armor: 120, hard: 93, spd: 9,  cost: 26, slots: 4 }
+      ],
+      // Armement principal (tourelle) : attaque / perçage / percée
+      gun: [
+        { id: "mg",         name: "Mitrailleuses",        sa: 4,  ha: 0,  pierce: 0,   bt: 6,  cost: 0 },
+        { id: "small",      name: "Petit canon",          sa: 8,  ha: 6,  pierce: 18,  bt: 12, cost: 1 },
+        { id: "smallhv",    name: "Petit canon HV",       sa: 6,  ha: 10, pierce: 30,  bt: 10, cost: 1.5 },
+        { id: "medium",     name: "Canon moyen",          sa: 16, ha: 14, pierce: 40,  bt: 18, cost: 2 },
+        { id: "mediumhv",   name: "Canon moyen HV",       sa: 12, ha: 24, pierce: 70,  bt: 16, cost: 3 },
+        { id: "large",      name: "Grand canon",          sa: 24, ha: 22, pierce: 60,  bt: 24, cost: 4 },
+        { id: "largehv",    name: "Grand canon HV",       sa: 18, ha: 34, pierce: 110, bt: 22, cost: 5 },
+        { id: "howitzer",   name: "Obusier",              sa: 30, ha: 4,  pierce: 10,  bt: 20, cost: 3 }
+      ],
+      // Surblindage : armure / dureté contre un coût et la vitesse
+      armorMod: [
+        { id: "none",    name: "Aucun surblindage",   armor: 0,  hard: 0,  def: 0, cost: 0,   spdMul: 1 },
+        { id: "riveted", name: "Blindage riveté",     armor: 10, hard: 3,  def: 1, cost: 1,   spdMul: 0.97 },
+        { id: "welded",  name: "Blindage soudé",      armor: 25, hard: 5,  def: 2, cost: 2,   spdMul: 0.94 },
+        { id: "sloped",  name: "Blindage incliné",    armor: 45, hard: 7,  def: 3, cost: 3.5, spdMul: 0.90 }
+      ],
+      // Moteur : multiplicateur de vitesse, coût, carburant
+      engine: [
+        { id: "e1", name: "Moteur I",   spdMul: 1.0,  cost: 1,   fuel: 1.0 },
+        { id: "e2", name: "Moteur II",  spdMul: 1.15, cost: 1.5, fuel: 1.3 },
+        { id: "e3", name: "Moteur III", spdMul: 1.3,  cost: 2,   fuel: 1.6 },
+        { id: "e4", name: "Moteur IV",  spdMul: 1.45, cost: 2.6, fuel: 2.0 },
+        { id: "e5", name: "Moteur V",   spdMul: 1.6,  cost: 3.2, fuel: 2.4 }
+      ],
+      // Suspension : vitesse / fiabilité
+      suspension: [
+        { id: "bogie",       name: "Bogie",                spdAdd: 0,   rel: 0,  note: "Équilibré et fiable." },
+        { id: "christie",    name: "Christie",             spdAdd: 1.5, rel: -3, note: "Rapide, fiabilité légèrement réduite." },
+        { id: "torsion",     name: "Barre de torsion",     spdAdd: 0.5, rel: 2,  note: "Bon compromis, plus fiable." },
+        { id: "interleaved", name: "Roues chevauchantes",  spdAdd: 1,   rel: -5, note: "Vitesse mais fiabilité en baisse." }
+      ],
+      // Modules spéciaux (multi, limité par chassis.slots)
+      special: [
+        { id: "radio",    name: "Radio",                 bt: 5,  rel: 0, note: "Initiative & percée." },
+        { id: "wet",      name: "Soutes humides",        rel: 6,         note: "Grosse hausse de fiabilité." },
+        { id: "smoke",    name: "Lance-fumigènes",       def: 5,         note: "Défense au combat." },
+        { id: "extramg",  name: "MG additionnelle",      sa: 6,          note: "Attaque douce contre l'infanterie." },
+        { id: "skirts",   name: "Jupes blindées",        armor: 8, spdMul: 0.99, note: "Armure pour un coût minime." },
+        { id: "sloped2",  name: "Surblindage incliné",   armor: 15, hard: 4, cost: 1, spdMul: 0.98, note: "Armure + dureté." },
+        { id: "crew",     name: "Équipage aguerri",      def: 4, rel: 4,  note: "Fiabilité & défense." },
+        { id: "engineup", name: "Moteur suralimenté",    spdAdd: 1, fuel: 0.5, rel: -3, note: "Vitesse, coûte du carburant & de la fiabilité." }
+      ],
+      // Modèles prêts (méta indicative)
+      presets: {
+        "med_break": { label: "Char moyen percée (méta)", chassis: "med43",   gun: "mediumhv", armorMod: "sloped",  engine: "e3", suspension: "torsion", special: ["radio", "wet"] },
+        "heavy_wall":{ label: "Char lourd bouchon",       chassis: "heavy40", gun: "large",    armorMod: "sloped",  engine: "e2", suspension: "bogie",   special: ["radio", "skirts"] },
+        "td":        { label: "Chasseur de chars (perçage)", chassis: "med43", gun: "largehv", armorMod: "welded",  engine: "e3", suspension: "torsion", special: ["radio"] },
+        "light_recon":{label: "Char léger recon/cavalerie", chassis: "light40", gun: "small",  armorMod: "riveted", engine: "e4", suspension: "christie",special: ["radio"] },
+        "spg":       { label: "Artillerie auto. (SPG)",    chassis: "med39",   gun: "howitzer", armorMod: "riveted", engine: "e2", suspension: "bogie",   special: ["radio"] }
+      }
+    }
   }
 };

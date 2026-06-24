@@ -146,7 +146,7 @@
       '<main class="wrap" id="main">' +
       '<a class="card tools-promo" href="' + link("outils/index.html") + '">' +
       '<span class="ic">🧮</span>' +
-      "<div><h3>Outils interactifs</h3><p>Builder de template (stats en direct), calculateur de combat width, planificateur de construction.</p></div>" +
+      "<div><h3>Outils interactifs</h3><p>Builder de template, designer de char (stats en direct), calculateur de combat width, planificateur de construction.</p></div>" +
       '<span class="go">Ouvrir →</span></a>' +
       vanilla + r56 + "</main>" +
       footer();
@@ -624,20 +624,163 @@
       '<p class="muted" style="margin-top:6px">Projection indicative (≈5 pts/jour par usine civile, coût ≈10800, sans plafond de slots ni biens de consommation).</p>';
   };
 
+  /* ====================================================
+     DESIGNER DE CHAR
+     ==================================================== */
+  var TD = null;
+
+  function tdData() { return D.toolData.tank; }
+  function tdFind(cat, id) { var a = tdData()[cat] || []; for (var i = 0; i < a.length; i++) if (a[i].id === id) return a[i]; return a[0]; }
+  function tdChassis() { return tdFind("chassis", TD.chassis); }
+
+  function tdInit() {
+    if (TD) return;
+    var p = tdData().presets.med_break;
+    TD = { chassis: p.chassis, gun: p.gun, armorMod: p.armorMod, engine: p.engine, suspension: p.suspension, special: {} };
+    p.special.forEach(function (s) { TD.special[s] = 1; });
+  }
+
+  function tdSpecialCount() { var n = 0; for (var k in TD.special) if (TD.special[k]) n++; return n; }
+
+  function tdCompute() {
+    var ch = tdChassis(), gun = tdFind("gun", TD.gun), arm = tdFind("armorMod", TD.armorMod),
+        eng = tdFind("engine", TD.engine), sus = tdFind("suspension", TD.suspension);
+    var s = { hp: ch.hp, sa: gun.sa, ha: gun.ha, pierce: gun.pierce, bt: gun.bt + (gun.bt ? 0 : 0),
+              def: ch.def + arm.def, armor: ch.armor + arm.armor, hard: ch.hard + arm.hard,
+              cost: ch.cost + gun.cost + arm.cost + eng.cost, fuel: eng.fuel, rel: 80 + sus.rel };
+    var spdAdd = sus.spdAdd, spdMul = eng.spdMul * arm.spdMul;
+    tdData().special.forEach(function (m) {
+      if (!TD.special[m.id]) return;
+      s.sa += m.sa || 0; s.ha += m.ha || 0; s.bt += m.bt || 0; s.def += m.def || 0;
+      s.armor += m.armor || 0; s.hard += m.hard || 0; s.cost += m.cost || 0; s.fuel += m.fuel || 0;
+      s.rel += m.rel || 0; spdAdd += m.spdAdd || 0; if (m.spdMul) spdMul *= m.spdMul;
+    });
+    s.spd = (ch.spd + spdAdd) * spdMul;
+    s.hard = Math.min(98, s.hard); s.rel = Math.max(30, Math.min(98, s.rel));
+    return s;
+  }
+
+  function tdGroup(label, cat, hint) {
+    var btns = tdData()[cat].map(function (m) {
+      var on = TD[cat] === m.id ? " active" : "";
+      var sub = m.cls ? ' <span class="muted">(' + m.cls + ")</span>" : "";
+      return '<button class="path-btn' + on + '" title="' + (m.note || "") + '" onclick="tdSet(\'' + cat + "','" + m.id + '\')">' + m.name + sub + "</button>";
+    }).join(" ");
+    return '<div class="path-group"><div class="path-group-h">' + label +
+      (hint ? ' <span class="muted" style="font-weight:400;text-transform:none;letter-spacing:0">· ' + hint + "</span>" : "") +
+      '</div><div class="path-btns">' + btns + "</div></div>";
+  }
+
+  function tdSpecialGroup() {
+    var slots = tdChassis().slots, used = tdSpecialCount();
+    var btns = tdData().special.map(function (m) {
+      var on = TD.special[m.id] ? " active" : "";
+      return '<button class="path-btn' + on + '" title="' + (m.note || "") + '" onclick="tdToggleSpecial(\'' + m.id + '\')">' +
+        (TD.special[m.id] ? "✓ " : "+ ") + m.name + "</button>";
+    }).join(" ");
+    return '<div class="path-group"><div class="path-group-h">Modules spéciaux ' +
+      '<span class="muted" style="font-weight:400">(' + used + " / " + slots + ")</span></div>" +
+      '<div class="path-btns">' + btns + "</div></div>";
+  }
+
+  function tdPaletteHTML() {
+    var presets = Object.keys(tdData().presets).map(function (k) {
+      return '<button class="path-btn" onclick="tdPreset(\'' + k + '\')">' + tdData().presets[k].label + "</button>";
+    }).join(" ");
+    return '<div class="panel" style="margin-bottom:16px">' +
+      '<div class="path-group-h">⭐ Modèles prêts</div><div class="path-btns" style="margin-bottom:14px">' + presets +
+      ' <button class="path-btn" onclick="tdReset()">↺ Réinitialiser</button></div>' +
+      tdGroup("Châssis", "chassis") +
+      tdGroup("Armement principal", "gun") +
+      tdGroup("Surblindage", "armorMod") +
+      tdGroup("Moteur", "engine") +
+      tdGroup("Suspension", "suspension") +
+      tdSpecialGroup() + "</div>";
+  }
+
+  function tdStatsHTML() {
+    var s = tdCompute(), f1 = function (x) { return Math.round(x * 10) / 10; };
+    function row(l, v, u) { return '<div class="stat-row"><span>' + l + "</span><b>" + v + (u || "") + "</b></div>"; }
+    // Repères pédagogiques
+    var pierceNote = s.pierce >= 100 ? '<span class="pill" style="color:var(--green);border-color:rgba(156,184,88,.4)">perce les blindés lourds</span>'
+      : s.pierce >= 60 ? '<span class="pill" style="color:var(--green);border-color:rgba(156,184,88,.4)">perce les chars moyens</span>'
+      : s.pierce >= 30 ? '<span class="pill" style="color:var(--amber);border-color:rgba(224,162,63,.4)">perçage limité</span>'
+      : '<span class="pill" style="color:var(--red);border-color:rgba(207,84,68,.4)">quasi nul vs blindés</span>';
+    var armorNote = s.armor >= 90 ? "encaisse l'essentiel des canons moyens"
+      : s.armor >= 45 ? "tient face aux petits canons" : "vulnérable au perçage adverse";
+    var warns = [];
+    if (s.rel < 65) warns.push('⚠️ Fiabilité ' + Math.round(s.rel) + '% : pertes hors-combat élevées — ajoute Soutes humides / Équipage aguerri ou évite les roues chevauchantes.');
+    if (s.spd < 6) warns.push('⚠️ Vitesse ' + f1(s.spd) + ' km/h : trop lent pour exploiter une percée (vise ≥ 8 pour un char de manœuvre).');
+    if (s.pierce < 30 && TD.gun !== "mg" && TD.gun !== "howitzer") warns.push('⚠️ Perçage faible : ce char ne menacera pas les blindés ennemis.');
+    if (tdSpecialCount() > tdChassis().slots) warns.push('⚠️ Trop de modules spéciaux pour ce châssis (' + tdSpecialCount() + ' / ' + tdChassis().slots + ").");
+    var warnHTML = warns.length ? '<div class="callout" style="margin-top:12px">' + warns.join("<br>") + "</div>" : "";
+    return '<div class="panel"><h3>Statistiques <span class="muted" style="font-size:11px;font-weight:400">(valeurs indicatives)</span></h3>' +
+      '<div class="tb-width">Coût production : <b>' + f1(s.cost) + '</b> CI <span class="muted" style="font-size:12px">· carburant ' + f1(s.fuel) + "</span></div>" +
+      '<div class="stat-grid">' +
+      row("Attaque douce", f1(s.sa)) + row("Attaque dure", f1(s.ha)) +
+      row("Perçage", f1(s.pierce)) + row("Percée (BT)", f1(s.bt)) +
+      row("Blindage", f1(s.armor)) + row("Dureté", Math.round(s.hard), " %") +
+      row("Défense", f1(s.def)) + row("PV (HP)", f1(s.hp)) +
+      row("Vitesse", f1(s.spd), " km/h") + row("Fiabilité", Math.round(s.rel), " %") +
+      "</div>" +
+      '<div class="comp" style="margin-top:10px">' + pierceNote + ' <span class="pill">blindage : ' + armorNote + "</span></div>" +
+      warnHTML + "</div>";
+  }
+
+  function tdRender() {
+    var app = el("td-app"); if (!app) return;
+    tdInit();
+    app.innerHTML = tdPaletteHTML() + '<div class="tb-grid">' + tdStatsHTML() +
+      '<div class="panel"><h3>Mémo modules</h3>' +
+      '<p class="muted" style="font-size:12.5px;margin:0 0 8px">Survole un module pour son effet. Logique générale :</p>' +
+      ul([
+        "<b>Canon</b> : haute vélocité (HV) = perçage/attaque dure ; obusier = attaque douce (anti-infanterie).",
+        "<b>Blindage incliné</b> : meilleur ratio armure/coût — privilégié sur les chars de combat.",
+        "<b>Moteur</b> : monte-le pour garder ≥ 8 km/h malgré l'armure.",
+        "<b>Fiabilité</b> : sous ~65 % tu perds des chars sans combattre.",
+        "Vise l'<b>équilibre</b> percée + armure + vitesse selon le rôle (percée, bouchon, chasseur de chars)."
+      ]) + "</div></div>";
+  }
+
+  window.tdSet = function (cat, id) {
+    TD[cat] = id;
+    if (cat === "chassis") { // retire l'excédent de modules si moins de slots
+      var slots = tdChassis().slots;
+      while (tdSpecialCount() > slots) { for (var k in TD.special) { if (TD.special[k]) { delete TD.special[k]; break; } } }
+    }
+    tdRender();
+  };
+  window.tdToggleSpecial = function (id) {
+    if (TD.special[id]) delete TD.special[id];
+    else if (tdSpecialCount() < tdChassis().slots) TD.special[id] = 1;
+    tdRender();
+  };
+  window.tdReset = function () { TD = null; tdInit(); tdRender(); };
+  window.tdPreset = function (k) {
+    var p = tdData().presets[k]; if (!p) return;
+    TD = { chassis: p.chassis, gun: p.gun, armorMod: p.armorMod, engine: p.engine, suspension: p.suspension, special: {} };
+    p.special.forEach(function (s) { TD.special[s] = 1; });
+    tdRender();
+  };
+
   function renderTools() {
     document.body.innerHTML =
       topbar("outils") +
       '<main class="wrap" id="main">' +
       '<div class="page-header"><span class="accent-line" style="background:var(--gold)"></span>' +
       '<div class="ph-top"><span class="flag" style="display:grid;place-items:center;background:var(--rivet);font-size:24px">🧮</span>' +
-      "<div><h1>Outils interactifs</h1><div class=\"sub\">Builder de template, combat width, planificateur de construction. Valeurs indicatives pour comparer et apprendre.</div></div></div></div>" +
+      "<div><h1>Outils interactifs</h1><div class=\"sub\">Builder de template, designer de char, combat width, planificateur de construction. Valeurs indicatives pour comparer et apprendre.</div></div></div></div>" +
       '<a class="back" href="' + link("index.html") + '">← Accueil</a>' +
 
       '<section class="block" id="builder" style="margin-top:18px"><h2><span class="n">1</span>Builder de template</h2>' +
       '<p class="lead">Compose ta division : ajoute des bataillons et des compagnies de soutien, les statistiques se recalculent en direct.</p>' +
       '<div id="tb-app"></div></section>' +
 
-      '<section class="block" id="cw"><h2><span class="n">2</span>Calculateur de combat width</h2>' +
+      '<section class="block" id="tank"><h2><span class="n">2</span>Designer de char</h2>' +
+      '<p class="lead">Assemble ton char depuis le châssis et les modules (canon, blindage, moteur, suspension, modules spéciaux). Les statistiques et les alertes se recalculent en direct.</p>' +
+      '<div id="td-app"></div></section>' +
+
+      '<section class="block" id="cw"><h2><span class="n">3</span>Calculateur de combat width</h2>' +
       '<p class="lead">Entre la largeur de ta division pour voir comment elle « tuile » le frontage de chaque terrain.</p>' +
       '<div class="panel"><div class="con-form"><label>Largeur de division <input id="cw-width" type="number" min="1" max="50" value="20"></label>' +
       '<button class="path-btn active" onclick="cwCalc()">Calculer</button></div>' +
@@ -646,7 +789,7 @@
       D.toolData.terrain.map(function (t) { return "<tr><td>" + t.name + '</td><td class="mono">' + t.ideal + "</td><td>" + t.note + "</td></tr>"; }).join("") +
       "</tbody></table></div></section>" +
 
-      '<section class="block" id="con"><h2><span class="n">3</span>Planificateur de construction</h2>' +
+      '<section class="block" id="con"><h2><span class="n">4</span>Planificateur de construction</h2>' +
       '<p class="lead">Combien d\'usines civiles auras-tu à la guerre si tu continues à en construire ? Estime le gain du « civil d\'abord ».</p>' +
       '<div class="panel"><div class="con-form">' +
       '<label>Usines civiles actuelles <input id="con-civ" type="number" min="1" value="30"></label>' +
@@ -657,6 +800,7 @@
 
       "</main>" + footer();
     tbRender();
+    tdRender();
     cwCalc();
     conCalc();
   }
@@ -680,6 +824,7 @@
     });
 
     add("Outils interactifs", "Outils", link("outils/index.html"), "builder template division combat width largeur construction usines calculateur");
+    add("Designer de char", "Outils", link("outils/index.html") + "#tank", "char tank designer chassis blindage canon moteur suspension percee perçage armure modules panzer");
 
     Object.keys(D.vanillaPaths || {}).forEach(function (k) {
       var c = D.countries[k];

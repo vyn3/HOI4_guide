@@ -78,6 +78,31 @@ assert(D.toolData && Array.isArray(D.toolData.support) && D.toolData.support.len
 assert(D.toolData && Array.isArray(D.toolData.terrain) && D.toolData.terrain.length > 0, 'toolData.terrain manquant/vide');
 ((D.toolData || {}).line || []).forEach((b, i) => assert(b.id && b.name && typeof b.w === 'number', `toolData.line[${i}] invalide`));
 
+// Designer de char
+const tank = (D.toolData || {}).tank;
+assert(tank, 'toolData.tank manquant');
+if (tank) {
+  ['chassis', 'gun', 'armorMod', 'engine', 'suspension', 'special'].forEach((cat) => {
+    assert(Array.isArray(tank[cat]) && tank[cat].length > 0, `toolData.tank.${cat} manquant/vide`);
+    (tank[cat] || []).forEach((m, i) => assert(m.id && m.name, `toolData.tank.${cat}[${i}] : id/name manquant`));
+  });
+  (tank.chassis || []).forEach((c, i) => assert(typeof c.slots === 'number' && c.slots >= 1, `toolData.tank.chassis[${i}] : slots invalide`));
+  const ids = {};
+  ['chassis', 'gun', 'armorMod', 'engine', 'suspension', 'special'].forEach((cat) => {
+    ids[cat] = {};
+    (tank[cat] || []).forEach((m) => { assert(!ids[cat][m.id], `toolData.tank.${cat} : id dupliqué "${m.id}"`); ids[cat][m.id] = 1; });
+  });
+  assert(tank.presets && Object.keys(tank.presets).length > 0, 'toolData.tank.presets manquant/vide');
+  Object.keys(tank.presets || {}).forEach((k) => {
+    const p = tank.presets[k];
+    assert(p.label, `tank.presets[${k}] : label manquant`);
+    ['chassis', 'gun', 'armorMod', 'engine', 'suspension'].forEach((cat) =>
+      assert(ids[cat][p[cat]], `tank.presets[${k}] : ${cat} inconnu "${p[cat]}"`));
+    assert(Array.isArray(p.special), `tank.presets[${k}] : special doit être un tableau`);
+    (p.special || []).forEach((s) => assert(ids.special[s], `tank.presets[${k}] : module spécial inconnu "${s}"`));
+  });
+}
+
 const exists = (rel) => fs.existsSync(path.join(ROOT, rel));
 (D.order || []).forEach((k) => assert(exists('pays/' + D.countries[k].file), `Fichier manquant : pays/${D.countries[k].file}`));
 (D.orderR56 || []).forEach((k) => assert(exists('pays-r56/' + D.countriesR56[k].file), `Fichier manquant : pays-r56/${D.countriesR56[k].file}`));
